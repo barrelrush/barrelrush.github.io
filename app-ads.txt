@@ -1,4 +1,4 @@
-# app-ads.txt for Barrel Rush (developer: Mason Lee)
+# app-ads.txt for Barrel Rush
 OWNERDOMAIN=barrelrush.com.au
 ironsrc.com, 704749, DIRECT
 media.net, 8CUH2L333, RESELLER
