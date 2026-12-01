@@ -2,33 +2,312 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Barrel Rush — Privacy, Terms & Support</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barrel Rush, the surfing game for iPhone</title>
+<meta name="description" content="Outrun the wave. Ride the barrel. A free one-thumb surfing game for iPhone with ten worlds and nine very strange surfers.">
+<meta name="apple-itunes-app" content="app-id=6839609746">
+<meta name="theme-color" content="#2A2F6E">
+<meta property="og:title" content="Barrel Rush">
+<meta property="og:description" content="Outrun the wave. Ride the barrel. Free on the App Store.">
+<meta property="og:image" content="https://barrelrush.com.au/img/share.jpg">
+<meta property="og:url" content="https://barrelrush.com.au/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#0f2a3a; --sea:#0e7c86; --foam:#eafcff; --sun:#ffb648; }
-  * { box-sizing: border-box; }
-  body { margin:0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--foam); }
-  header { background: linear-gradient(160deg, #0b3d55, var(--sea)); color: #fff; padding: 48px 20px 36px; text-align: center; }
-  header h1 { margin: 0 0 6px; font-size: 40px; letter-spacing: 1px; }
-  header p { margin: 0; opacity: .85; }
-  nav { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
-  nav a { color:#fff; text-decoration:none; border:1px solid rgba(255,255,255,.5); padding:6px 14px; border-radius:999px; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
-  section { background:#fff; border-radius:16px; padding: 24px 26px; margin: 22px 0; box-shadow: 0 2px 10px rgba(15,42,58,.07); }
-  h2 { margin-top:0; color: var(--sea); }
-  h3 { margin-bottom: 4px; }
-  .muted { color:#5b7280; font-size:14px; }
-  a { color: var(--sea); }
+  /* The page is the game's ocean: these colours are interpolated through the game's ten zone palettes as you scroll. */
+  :root {
+    --sky-top:#2A2F6E; --sky-mid:#C96A7A; --horizon:#FFB36B; --sun:#FFF1C8;
+    --water-far:#4FC3C4; --water-near:#0B5F86;
+    --wave-base:#3FE0C0; --wave-mid:#138EA2; --wave-top:#0B5C80;
+    --stars:0; --chase:0;
+    --foam:#F4FDFF; --ink:#071726; --gold:#FFD23A; --deep:#06111D;
+    --display:"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
+    --body:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; color:var(--foam); background:var(--deep); font:500 18px/1.6 var(--body); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  img, video { display:block; max-width:100%; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
+
+  /* ---------- the world (fixed behind everything): real renders of each zone from the game ---------- */
+  #world { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#0B5F86; }
+  .bg { position:absolute; inset:-2%; width:104%; height:104%; background:center 45% / cover no-repeat; object-fit:cover; object-position:center 45%;
+    transform:scale(calc(1 + var(--chase) * .06)); will-change:transform, opacity; }
+  #bgB { opacity:0; }
+  .sea-loop { opacity:1; transition:opacity .2s linear; }
+  .shade { position:absolute; inset:0; background:
+    linear-gradient(to bottom, rgba(4,12,24,.38), rgba(4,12,24,0) 28%, rgba(4,12,24,0) 62%, rgba(4,12,24,.42)),
+    radial-gradient(ellipse at 30% 45%, rgba(4,12,24,.18), rgba(4,12,24,0) 60%); }
+
+  /* ---------- HUD (like the in-game score) ---------- */
+  .hud { position:fixed; z-index:20; top:calc(14px + env(safe-area-inset-top)); left:18px; pointer-events:none; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .hud .metres { font:400 clamp(26px,3.4vw,38px)/1 var(--display); letter-spacing:.5px; }
+  .hud .metres small { font-size:.5em; margin-left:3px; opacity:.85; }
+  .hud .zone { font:800 13px/1.3 var(--body); opacity:.9; margin-top:3px; }
+  .scrim { position:fixed; z-index:15; left:0; right:0; top:0; height:calc(96px + env(safe-area-inset-top)); pointer-events:none;
+    background:linear-gradient(to bottom, rgba(4,10,20,.42), rgba(4,10,20,0)); transition:background .3s; }
+  body.in-legal .scrim { background:linear-gradient(to bottom, var(--deep) 70%, rgba(6,17,29,0)); }
+  .hud { transition:opacity .3s; } body.in-legal .hud { opacity:0; }
+  .topbar { position:fixed; z-index:20; top:calc(12px + env(safe-area-inset-top)); right:14px; display:flex; align-items:center; gap:6px; }
+  .topbar a.small { font:700 14px var(--body); text-decoration:none; padding:7px 10px; border-radius:20px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .topbar a.small:hover { background:rgba(255,255,255,.14); }
+
+  /* ---------- App Store button ---------- */
+  .store { display:inline-flex; flex-direction:column; justify-content:center; background:#000; color:#fff; text-decoration:none; border-radius:14px;
+    padding:9px 22px 10px; line-height:1.05; border:1.5px solid rgba(255,255,255,.75); position:relative; overflow:hidden; pointer-events:auto;
+    transition:transform .15s ease; }
+  .store span { font:600 12px var(--body); opacity:.9; }
+  .store b { font:800 22px var(--body); letter-spacing:-.2px; }
+  .store:hover { transform:translateY(-2px); }
+  .store:active { transform:scale(.97); }
+  .topbar .store { padding:5px 13px 6px; border-radius:10px; }
+  .topbar .store span { font-size:9px; } .topbar .store b { font-size:15px; }
+
+  /* ---------- layout ---------- */
+  main { position:relative; z-index:2; }
+  .wrap { width:min(1120px, 100% - 36px); margin:0 auto; }
+  h1, h2, h3 { font-family:var(--display); font-weight:400; margin:0; line-height:.95; text-wrap:balance; }
+  .shadowed { text-shadow:0 3px 0 rgba(0,0,0,.28), 0 10px 30px rgba(0,0,0,.25); }
+
+  /* hero */
+  .hero { min-height:100svh; display:grid; grid-template-columns:1.15fr .85fr; align-items:center; gap:24px; padding:110px 0 60px; }
+  .hero-copy { padding-left:clamp(0px, 14vw, 230px); }
+  .hero h1 { font-size:clamp(72px, 11.5vw, 168px); color:var(--foam); transform:skewX(-7deg); letter-spacing:1px; }
+  .hero h1 .row { display:block; }
+  .hero h1 .row + .row { margin-left:.55em; color:var(--gold); }
+  .hero .tag { font:400 clamp(24px,2.6vw,34px)/1.1 var(--display); margin:22px 0 10px; }
+  .hero .pitch { max-width:30em; margin:0 0 26px; font-weight:700; }
+  .hero .fine { font-size:14px; opacity:.85; margin-top:10px; }
+  .phone { justify-self:center; width:min(300px, 70vw); aspect-ratio:9/19.5; border-radius:44px; padding:11px; background:#0d1117;
+    box-shadow:0 0 0 2px rgba(255,255,255,.18) inset, 0 30px 80px rgba(0,0,0,.45); transform:rotate(4deg); }
+  .phone video, .phone img { width:100%; height:100%; object-fit:cover; border-radius:34px; background:#123; }
+
+  /* load moment: the title rides in from the right like the surfer, the wave lip draws itself */
+  @media (prefers-reduced-motion:no-preference) {
+    .hero h1 .row { animation:rideIn .9s cubic-bezier(.2,.9,.25,1.15) both; }
+    .hero h1 .row + .row { animation-delay:.12s; }
+    .hero .tag, .hero .pitch, .hero .cta { animation:rise .7s .45s ease both; }
+    .phone { animation:bob 1s .2s cubic-bezier(.2,.9,.25,1.2) both; }
+  }
+  @keyframes rideIn { from { transform:skewX(-7deg) translateX(40vw); opacity:0; } to { transform:skewX(-7deg); opacity:1; } }
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } }
+  @keyframes bob { from { opacity:0; transform:rotate(12deg) translateY(60px); } }
+
+  /* the ride: one stage per zone */
+  .ride-intro { padding:12vh 0 4vh; text-align:right; }
+  .ride-intro h2 { font-size:clamp(44px, 7vw, 96px); }
+  .ride-intro p { margin:14px 0 0 auto; max-width:26em; font-weight:700; }
+  .zone-stage { min-height:86svh; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(20px,5vw,80px); padding:4vh 0; }
+  .zone-stage figure { margin:0; justify-self:center; width:min(260px, 62vw); aspect-ratio:9/16; border-radius:26px; overflow:hidden;
+    border:3px solid rgba(255,255,255,.85); box-shadow:0 24px 60px rgba(0,0,0,.4); }
+  .zone-stage figure img { width:100%; height:100%; object-fit:cover; }
+  .zone-stage:nth-child(odd) figure { order:2; transform:rotate(3deg); }
+  .zone-stage:nth-child(even) figure { transform:rotate(-3deg); }
+  .zone-stage .num { font:400 clamp(20px,2vw,26px) var(--display); color:var(--gold); }
+  .zone-stage h3 { font-size:clamp(48px, 7.4vw, 108px); margin:6px 0 14px; }
+  .zone-stage p { margin:0; max-width:22em; font-weight:700; font-size:20px; }
+
+  /* surfers */
+  .crew { padding:16vh 0 8vh; }
+  .crew h2, .how h2 { font-size:clamp(44px, 6.4vw, 88px); }
+  .crew > .wrap > p { font-weight:700; max-width:28em; margin:14px 0 34px; }
+  .crew-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; max-width:920px; }
+  .surfer { all:unset; cursor:pointer; position:relative; border-radius:22px; overflow:hidden; aspect-ratio:420/487; background:#123;
+    box-shadow:0 14px 34px rgba(0,0,0,.35); transition:transform .35s cubic-bezier(.2,.9,.25,1.2); }
+  .surfer:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+  .surfer img { width:100%; height:100%; object-fit:cover; }
+  .surfer .name { position:absolute; left:14px; bottom:12px; right:14px; font:400 clamp(22px,2.4vw,30px)/1 var(--display); text-shadow:0 2px 0 rgba(0,0,0,.45); transition:transform .35s ease; }
+  .surfer .about { position:absolute; inset:auto 0 0 0; padding:16px 16px 18px; background:linear-gradient(to top, rgba(6,17,29,.94), rgba(6,17,29,.75) 70%, transparent);
+    transform:translateY(102%); transition:transform .35s ease; }
+  .surfer .about strong { display:block; font:400 26px/1 var(--display); margin-bottom:6px; }
+  .surfer .about span { display:block; font-weight:700; font-size:16px; line-height:1.4; }
+  .surfer .about em { display:block; font-style:normal; color:var(--gold); font-weight:800; font-size:14px; margin-top:8px; }
+  .surfer[aria-expanded="true"] { transform:rotate(-2.5deg) translateY(-6px); }
+  .surfer[aria-expanded="true"] .about { transform:none; }
+  .surfer[aria-expanded="true"] .name { transform:translateY(-200%); opacity:0; }
+
+  /* how to ride */
+  .how { padding:12vh 0; }
+  .moves { list-style:none; margin:36px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:clamp(18px,3vw,40px); }
+  .moves button { all:unset; cursor:pointer; display:block; width:100%; }
+  .moves button:focus-visible { outline:3px solid var(--gold); outline-offset:6px; border-radius:12px; }
+  .moves svg { width:96px; height:96px; display:block; margin-bottom:12px; overflow:visible; }
+  .moves h3 { font-size:30px; margin-bottom:8px; }
+  .moves p { margin:0; font-weight:700; }
+  .moves .go .arrow { animation:swipe .55s ease; }
+  @keyframes swipe { 50% { transform:translate(var(--dx), var(--dy)); opacity:.35; } }
+  .tip { margin-top:34px; font:400 clamp(22px,2.4vw,30px)/1.15 var(--display); color:var(--gold); }
+
+  /* last call */
+  .final { min-height:80svh; display:grid; place-items:center; text-align:center; padding:10vh 0; }
+  .final h2 { font-size:clamp(56px, 10vw, 150px); transform:skewX(-7deg); }
+  .final p { font-weight:700; margin:16px auto 30px; max-width:24em; }
+
+  /* the fine print (App Store links point to #privacy, #terms and #support) */
+  .legal { position:relative; z-index:3; background:var(--deep); color:#DCEBF2; padding:70px 0 40px; border-top:6px solid var(--foam); }
+  .legal .wrap { width:min(760px, 100% - 36px); }
+  .legal section { padding:10px 0 34px; scroll-margin-top:70px; }
+  .legal section + section { border-top:1px solid rgba(255,255,255,.12); padding-top:40px; }
+  .legal h2 { font-size:44px; color:var(--foam); margin-bottom:8px; }
+  .legal h3 { font:800 19px/1.3 var(--body); margin:22px 0 4px; color:#fff; }
+  .legal p, .legal li { font-size:16.5px; font-weight:500; }
+  .legal .muted { color:#93AAB8; font-size:14px; margin-top:0; }
+  .legal a { color:#7FE3E0; }
+  footer { position:relative; z-index:3; background:var(--deep); color:#93AAB8; text-align:center; font-size:14px; padding:20px 0 calc(34px + env(safe-area-inset-bottom)); }
+
+  /* splash where you tap */
+  .splash { position:fixed; z-index:50; pointer-events:none; width:0; height:0; }
+  .splash i { position:absolute; left:0; top:0; border:2px solid rgba(255,255,255,.9); border-radius:50%; transform:translate(-50%,-50%); animation:ring .7s ease-out forwards; }
+  .splash i:nth-child(2) { animation-delay:.12s; border-width:1.5px; }
+  .splash b { position:absolute; left:0; top:0; width:7px; height:7px; border-radius:50%; background:#fff; animation:drop .65s cubic-bezier(.2,.6,.4,1) forwards; }
+  @keyframes ring { from { width:6px; height:6px; opacity:1; } to { width:90px; height:42px; opacity:0; } }
+  @keyframes drop { to { transform:translate(var(--x), var(--y)) scale(.3); opacity:0; } }
+
+  @media (max-width:860px) {
+    .hero { grid-template-columns:1fr; padding-top:96px; text-align:left; }
+    .hero-copy { padding-left:clamp(0px, 10vw, 80px); }
+    .phone { width:min(250px, 62vw); margin-top:10px; }
+    .zone-stage { grid-template-columns:1fr; min-height:auto; padding:7vh 0; gap:18px; }
+    .zone-stage:nth-child(odd) figure { order:0; }
+    .zone-stage figure { width:min(220px, 58vw); }
+    .crew-grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+    .moves { grid-template-columns:1fr; }
+    .ride-intro { text-align:left; } .ride-intro p { margin-left:0; }
+    .topbar a.small { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html { scroll-behavior:auto; }
+    .bg { transform:none; }
+    .surfer, .surfer .about, .surfer .name { transition:none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>BARREL RUSH</h1>
-  <p>Outrun the wave. Ride the barrel.</p>
-  <p style="margin:22px 0 4px"><a href="https://apps.apple.com/app/barrel-rush/id6839609746" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:600;font-size:17px;padding:13px 28px;border-radius:12px">Download free on the App Store</a></p>
-  <nav><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#support">Support</a></nav>
-</header>
+
+<div id="world" aria-hidden="true">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgB"></div>
+  <video class="bg sea-loop" id="seaLoop" muted loop playsinline preload="auto"></video>
+  <div class="shade"></div>
+</div>
+
+<div class="scrim" aria-hidden="true"></div>
+<div class="hud" aria-hidden="true">
+  <div class="metres"><span id="metres">0</span><small>m</small></div>
+  <div class="zone" id="zoneName">Zone 1 Golden Hour</div>
+</div>
+
+<nav class="topbar" aria-label="Site">
+  <a class="small" href="#privacy">Privacy</a>
+  <a class="small" href="#terms">Terms</a>
+  <a class="small" href="#support">Support</a>
+  <a class="store" href="https://apps.apple.com/app/barrel-rush/id6839609746"><span>Download on the</span><b>App Store</b></a>
+</nav>
+
 <main>
+  <header class="hero wrap">
+    <div class="hero-copy shadowed">
+      <h1><span class="row">Barrel</span><span class="row">Rush</span></h1>
+      <p class="tag">Outrun the wave. Ride the barrel.</p>
+      <p class="pitch">A one-thumb surfing game for iPhone. Swipe to dodge, jump and paddle while a giant wave closes in behind you.</p>
+      <div class="cta">
+        <a class="store" href="https://apps.apple.com/app/barrel-rush/id6839609746"><span>Download free on the</span><b>App Store</b></a>
+        <p class="fine">Free on iPhone, with optional in-app purchases.</p>
+      </div>
+    </div>
+    <div class="phone">
+      <video id="ride" src="media/ride.mp4" poster="media/ride-poster.webp" muted loop playsinline preload="metadata" aria-label="Gameplay riding through all ten worlds"></video>
+    </div>
+  </header>
+
+  <section class="ride" aria-labelledby="ride-title">
+    <div class="wrap ride-intro shadowed">
+      <h2 id="ride-title">Ten worlds.<br>One wave.</h2>
+      <p>Keep surfing and the ocean changes around you. Scroll down and watch it happen.</p>
+    </div>
+    <div class="wrap stages">
+      <article class="zone-stage" data-zone="0"><figure><img src="img/zones/z01.webp" alt="Golden Hour: sunset sky over a teal wave" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 1</div><h3>Golden Hour</h3><p>Every ride starts here. Warm light, driftwood and buoys, and a wave already on your tail.</p></div></article>
+      <article class="zone-stage" data-zone="1"><figure><img src="img/zones/z02.webp" alt="Reef Break: pink sky and coral" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 2</div><h3>Reef Break</h3><p>Pink skies, coral heads and jellyfish drifting into your lane.</p></div></article>
+      <article class="zone-stage" data-zone="2"><figure><img src="img/zones/z03.webp" alt="Storm Surge: grey water under a storm" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 3</div><h3>Storm Surge</h3><p>Rain sets in, crates wash past and pelicans swoop low.</p></div></article>
+      <article class="zone-stage" data-zone="3"><figure><img src="img/zones/z04.webp" alt="Kraken Deep: night water with tentacles" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 4</div><h3>Kraken Deep</h3><p>Night falls. Something with tentacles lives down here.</p></div></article>
+      <article class="zone-stage" data-zone="4"><figure><img src="img/zones/z05.webp" alt="Neon Lagoon: glowing water under a pink horizon" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 5</div><h3>Neon Lagoon</h3><p>Glowing water, glowing jellyfish and a hot-pink horizon.</p></div></article>
+      <article class="zone-stage" data-zone="5"><figure><img src="img/zones/z06.webp" alt="Lava Shore: orange sea and a red sky" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 6</div><h3>Lava Shore</h3><p>The sea runs orange and the rocks come thick and fast.</p></div></article>
+      <article class="zone-stage" data-zone="6"><figure><img src="img/zones/z07.webp" alt="Frozen Fjord: ice-blue water" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 7</div><h3>Frozen Fjord</h3><p>Ice-blue water, a pale winter sun and sharks that don't mind the cold.</p></div></article>
+      <article class="zone-stage" data-zone="7"><figure><img src="img/zones/z08.webp" alt="Ghost Tide: green mist over dark water" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 8</div><h3>Ghost Tide</h3><p>Green mist, a ghost-light horizon, and the tentacles are back.</p></div></article>
+      <article class="zone-stage" data-zone="8"><figure><img src="img/zones/z09.webp" alt="Cosmic Swell: surfing under the stars" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 9</div><h3>Cosmic Swell</h3><p>Surfing under the stars, a long way from the beach.</p></div></article>
+      <article class="zone-stage" data-zone="9"><figure><img src="img/zones/z10.webp" alt="Rainbow Rift: rainbow sky over the final wave" loading="lazy" width="540" height="960"></figure>
+        <div class="shadowed"><div class="num">Zone 10</div><h3>Rainbow Rift</h3><p>The final zone throws everything at you, and the colours never sit still.</p></div></article>
+    </div>
+  </section>
+
+  <section class="crew" aria-labelledby="crew-title">
+    <div class="wrap">
+      <h2 id="crew-title" class="shadowed">Pick who paddles out</h2>
+      <p class="shadowed">Nine surfers, unlocked with the shells you grab on the wave. Tap one to meet them.</p>
+      <div class="crew-grid">
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/grom.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Grom</span>
+          <span class="about"><strong>Grom</strong><span>Your trusty local. Salty hair, big heart.</span><em>Free</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/banana.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Banana Bro</span>
+          <span class="about"><strong>Banana Bro</strong><span>Ap-peel-ing style. Never slips. Mostly.</span><em>250 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/duck.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Sir Quacks</span>
+          <span class="about"><strong>Sir Quacks</strong><span>Waterproof. Obviously. Wears shades at night.</span><em>500 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/granny.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Grandma Gnarly</span>
+          <span class="about"><strong>Grandma Gnarly</strong><span>Shredding since 1952. Brings her handbag.</span><em>850 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/toast.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Toasty</span>
+          <span class="about"><strong>Toasty</strong><span>Always lands butter side up.</span><em>1,300 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/crab.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Captain Pinch</span>
+          <span class="about"><strong>Captain Pinch</strong><span>Surfs sideways. Salutes nobody.</span><em>1,800 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/hotdog.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Frank Furter</span>
+          <span class="about"><strong>Frank Furter</strong><span>Relish every ride.</span><em>2,600 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/yeti.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Big Yeti</span>
+          <span class="about"><strong>Big Yeti</strong><span>Very lost. Very stoked.</span><em>4,000 shells</em></span></button>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/alien.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Zorp</span>
+          <span class="about"><strong>Zorp</strong><span>Came 40 light years for this swell.</span><em>6,000 shells</em></span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <div class="wrap shadowed">
+      <h2 id="how-title">Three swipes. That's the whole lesson.</h2>
+      <ul class="moves">
+        <li><button aria-label="Swipe left or right to switch lanes"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="28" y="6" width="40" height="84" rx="9" fill="none" stroke="currentColor" stroke-width="4"/><g class="arrow" style="--dx:-12px;--dy:0"><path d="M10 48h24M10 48l8-8M10 48l8 8" fill="none" stroke="#FFD23A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g><g class="arrow" style="--dx:12px;--dy:0"><path d="M86 48H62M86 48l-8-8M86 48l-8 8" fill="none" stroke="#FFD23A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+          <h3>Left or right</h3><p>Switch between the three lanes to dodge sharks, rocks and jet skis.</p></button></li>
+        <li><button aria-label="Swipe up to jump"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="28" y="6" width="40" height="84" rx="9" fill="none" stroke="currentColor" stroke-width="4"/><g class="arrow" style="--dx:0;--dy:-14px"><path d="M48 66V30M48 30l-9 9M48 30l9 9" fill="none" stroke="#FFD23A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+          <h3>Up</h3><p>Jump over floating junk.</p></button></li>
+        <li><button aria-label="Swipe down to paddle"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="28" y="6" width="40" height="84" rx="9" fill="none" stroke="currentColor" stroke-width="4"/><g class="arrow" style="--dx:0;--dy:14px"><path d="M48 30v36M48 66l-9-9M48 66l9-9" fill="none" stroke="#FFD23A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+          <h3>Down</h3><p>Paddle hard. It pushes the wave back and ducks you under birds.</p></button></li>
+      </ul>
+      <p class="tip">Brave enough to ride close to the curl? That's where the double and triple points are.</p>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <div class="wrap shadowed">
+      <h2 id="final-title">Can you reach Zone 10?</h2>
+      <p>The wave only gets faster. See how far you get.</p>
+      <a class="store" href="https://apps.apple.com/app/barrel-rush/id6839609746"><span>Download free on the</span><b>App Store</b></a>
+    </div>
+  </section>
+</main>
+
+<div class="legal">
+  <div class="wrap">
 
 <section id="privacy">
   <h2>Privacy Policy</h2>
@@ -89,6 +368,119 @@
   <p><b>How do I delete my data?</b> Info &gt; Delete my data (tap twice).</p>
 </section>
 
-</main>
+  </div>
+</div>
+<footer>© 2026 Barrel Rush. Questions? <a href="mailto:barrelrush@gmail.com">barrelrush@gmail.com</a></footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement.style;
+
+  const NAMES = ['Golden Hour','Reef Break','Storm Surge','Kraken Deep','Neon Lagoon','Lava Shore','Frozen Fjord','Ghost Tide','Cosmic Swell','Rainbow Rift'];
+  const shape = () => (innerWidth / innerHeight < 0.9 ? 'tall' : 'wide');
+  const src = (i, sh) => `img/bg/${sh}/z${String(i + 1).padStart(2, '0')}.webp`;
+  const A = document.getElementById('bgA'), B = document.getElementById('bgB'), sea = document.getElementById('seaLoop');
+
+  // scroll position -> zone position (0 = Golden Hour ... 9 = Rainbow Rift), pinned to each zone stage
+  const stages = [...document.querySelectorAll('.zone-stage')];
+  const metresEl = document.getElementById('metres'), zoneEl = document.getElementById('zoneName');
+  let anchors = [];
+  function measure() {
+    const vh = innerHeight;
+    anchors = [[0, 0], ...stages.map((s, i) => [s.getBoundingClientRect().top + scrollY - vh * 0.25, i])];   // a zone takes over as its stage reaches the top quarter
+    if (anchors[1][0] < 1) anchors[1][0] = 1;
+  }
+  const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  function zoneAt(y) {
+    if (y <= anchors[1][0]) return 0;
+    for (let i = 1; i < anchors.length - 1; i++) {
+      const [y0, z0] = anchors[i], [y1, z1] = anchors[i + 1];
+      if (y < y1) return z0 + (z1 - z0) * smooth((y - y0) / (y1 - y0));
+    }
+    return 9;
+  }
+
+  let shown = -1, shownShape = '', current = -1, ticking = false;
+  function setScene(i) {
+    const sh = shape();
+    if (i === shown && sh === shownShape) return;
+    shown = i; shownShape = sh;
+    A.style.backgroundImage = `url(${src(i, sh)})`;
+    B.style.backgroundImage = `url(${src(Math.min(9, i + 1), sh)})`;
+    [i - 1, i + 2].forEach(j => { if (j >= 0 && j <= 9) new Image().src = src(j, sh); });   // warm up the neighbours
+    if (!reduce) {
+      const want = `media/sea-${sh}.mp4`;
+      if (!sea.src.endsWith(want)) { sea.src = want; sea.play().catch(() => {}); }
+    }
+  }
+  function paint() {
+    ticking = false;
+    const y = scrollY, p = zoneAt(y), i = Math.min(8, Math.floor(p)), t = p - i;
+    setScene(i);
+    B.style.opacity = t.toFixed(3);
+    // the moving Golden Hour ocean covers the first screen, then hands over to the stills
+    const v = reduce ? 0 : Math.max(0, 1 - y / (innerHeight * 0.9));
+    sea.style.opacity = v.toFixed(3);
+    if (v === 0 && !sea.paused) sea.pause(); else if (v > 0 && sea.paused && !reduce) sea.play().catch(() => {});
+    const near = Math.round(p);
+    if (near !== current) { current = near; zoneEl.textContent = `Zone ${near + 1} ${NAMES[near]}`; }
+    metresEl.textContent = Math.round(y * 0.6).toLocaleString('en-AU');
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
+  addEventListener('resize', () => { measure(); paint(); });
+  addEventListener('load', () => { measure(); paint(); NAMES.forEach((_, j) => new Image().src = src(j, shape())); });
+  measure(); paint();
+
+  // scrolling fast pushes the camera in a touch: the wave is always chasing you
+  let lastY = scrollY, chase = 0;
+  if (!reduce) {
+    (function chaseLoop() {
+      const v = Math.abs(scrollY - lastY); lastY = scrollY;
+      chase += (Math.min(1, v / 60) - chase) * 0.12;
+      root.setProperty('--chase', chase.toFixed(3));
+      requestAnimationFrame(chaseLoop);
+    })();
+  }
+
+  // gameplay loop plays only while you can see it
+  const video = document.getElementById('ride');
+  if (!reduce && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { e.isIntersecting ? video.play().catch(() => {}) : video.pause(); }, { threshold: .25 }).observe(video);
+  }
+
+  // tap a surfer to meet them (one at a time)
+  const surfers = [...document.querySelectorAll('.surfer')];
+  surfers.forEach(s => s.addEventListener('click', () => {
+    const open = s.getAttribute('aria-expanded') === 'true';
+    surfers.forEach(o => o.setAttribute('aria-expanded', 'false'));
+    s.setAttribute('aria-expanded', String(!open));
+  }));
+
+  // tap a move to see the swipe
+  document.querySelectorAll('.moves button').forEach(b => b.addEventListener('click', () => {
+    b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  }));
+
+  // over the fine print, hide the score and give the top bar a solid backing
+  const legal = document.querySelector('.legal');
+  const legalCheck = () => document.body.classList.toggle('in-legal', legal.getBoundingClientRect().top < 90);
+  addEventListener('scroll', legalCheck, { passive: true }); legalCheck();
+
+  // a splash wherever you tap or click
+  if (!reduce) {
+    addEventListener('pointerdown', e => {
+      const s = document.createElement('div');
+      s.className = 'splash'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
+      s.innerHTML = '<i></i><i></i>' + Array.from({ length: 7 }, () => {
+        const ang = Math.PI * (1.1 + Math.random() * 0.8), r = 26 + Math.random() * 34;
+        return `<b style="--x:${(Math.cos(ang) * r).toFixed(0)}px;--y:${(Math.sin(ang) * r).toFixed(0)}px"></b>`;
+      }).join('');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 900);
+    }, { passive: true });
+  }
+})();
+</script>
 </body>
 </html>
