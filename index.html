@@ -36,7 +36,7 @@
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
 
   /* ---------- the world (fixed behind everything): real renders of each zone from the game ---------- */
-  #world { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#0B5F86; contain:strict; }
+  #world { position:fixed; top:0; left:0; right:0; height:100vh; height:100lvh; z-index:0; overflow:hidden; pointer-events:none; background:#0B5F86; contain:strict; }
   .cam { position:absolute; inset:0; will-change:transform; transform:translateZ(0); }
   .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 45%; }
   #bgB, .sea-loop { will-change:opacity; }
@@ -388,9 +388,9 @@
   const stages = [...document.querySelectorAll('.zone-stage')];
   const metresEl = document.getElementById('metres'), zoneEl = document.getElementById('zoneName');
   const legal = document.querySelector('.legal');
-  let anchors = [], legalTop = Infinity, vh = innerHeight, vw = innerWidth;
+  let anchors = [], legalTop = Infinity, vh = innerHeight, vw = innerWidth, seaSpan = document.getElementById('world').offsetHeight || innerHeight;
   function measure() {
-    vh = innerHeight; vw = innerWidth;
+    vh = innerHeight; vw = innerWidth; seaSpan = document.getElementById('world').offsetHeight || vh;
     anchors = [[0, 0], ...stages.map((s, i) => [s.getBoundingClientRect().top + scrollY - vh * 0.25, i])];   // a zone takes over as its stage reaches the top quarter
     if (anchors[1][0] < 1) anchors[1][0] = 1;
     legalTop = legal.getBoundingClientRect().top + scrollY;
@@ -421,14 +421,13 @@
       if (!sea.src.endsWith(want)) { sea.poster = src(0, sh); sea.src = want; }
     }
   }
-  let lastY = scrollY, chase = 0, chasing = false;
   function paint() {
     ticking = false;
     const y = scrollY, p = zoneAt(y), i = Math.min(8, Math.floor(p)), t = p - i;
     setScene(i);
     B.style.opacity = t.toFixed(3);
     // the moving Golden Hour ocean covers the first screen, then hands over to the stills
-    const v = reduce ? 0 : Math.max(0, 1 - y / (vh * 0.9));
+    const v = reduce ? 0 : Math.max(0, 1 - y / (seaSpan * 0.9));
     sea.style.opacity = v.toFixed(3);
     const on = v > 0;
     if (on !== seaOn) { seaOn = on; on ? sea.play().catch(() => {}) : sea.pause(); }
@@ -439,18 +438,6 @@
     // over the fine print, hide the score and give the top bar a solid backing
     const L = y + 90 > legalTop;
     if (L !== inLegal) { inLegal = L; document.body.classList.toggle('in-legal', L); }
-    // scrolling fast pushes the camera in a touch: the wave is always chasing you
-    if (!reduce) {
-      chase = Math.max(chase, Math.min(1, Math.abs(y - lastY) / 80));
-      if (!chasing) { chasing = true; requestAnimationFrame(settle); }
-    }
-    lastY = y;
-  }
-  function settle() {
-    chase *= 0.9;
-    if (chase < 0.004) { chase = 0; chasing = false; }
-    cam.style.transform = `scale(${(1 + chase * 0.05).toFixed(4)})`;
-    if (chasing) requestAnimationFrame(settle);
   }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
   // phones resize as the address bar slides; only re-measure for real changes
