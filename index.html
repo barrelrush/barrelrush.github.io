@@ -36,11 +36,11 @@
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
 
   /* ---------- the world (fixed behind everything): real renders of each zone from the game ---------- */
-  #world { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#0B5F86; }
-  .bg { position:absolute; inset:-2%; width:104%; height:104%; background:center 45% / cover no-repeat; object-fit:cover; object-position:center 45%;
-    transform:scale(calc(1 + var(--chase) * .06)); will-change:transform, opacity; }
+  #world { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#0B5F86; contain:strict; }
+  .cam { position:absolute; inset:0; will-change:transform; transform:translateZ(0); }
+  .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 45%; }
+  #bgB, .sea-loop { will-change:opacity; }
   #bgB { opacity:0; }
-  .sea-loop { opacity:1; transition:opacity .2s linear; }
   .shade { position:absolute; inset:0; background:
     linear-gradient(to bottom, rgba(4,12,24,.38), rgba(4,12,24,0) 28%, rgba(4,12,24,0) 62%, rgba(4,12,24,.42)),
     radial-gradient(ellipse at 30% 45%, rgba(4,12,24,.18), rgba(4,12,24,0) 60%); }
@@ -152,7 +152,7 @@
   /* the fine print (App Store links point to #privacy, #terms and #support) */
   .legal { position:relative; z-index:3; background:var(--deep); color:#DCEBF2; padding:70px 0 40px; border-top:6px solid var(--foam); }
   .legal .wrap { width:min(760px, 100% - 36px); }
-  .legal section { padding:10px 0 34px; scroll-margin-top:70px; }
+  .legal section { padding:10px 0 34px; scroll-margin-top:70px; content-visibility:auto; contain-intrinsic-size:auto 1400px; }
   .legal section + section { border-top:1px solid rgba(255,255,255,.12); padding-top:40px; }
   .legal h2 { font-size:44px; color:var(--foam); margin-bottom:8px; }
   .legal h3 { font:800 19px/1.3 var(--body); margin:22px 0 4px; color:#fff; }
@@ -163,10 +163,10 @@
 
   /* splash where you tap */
   .splash { position:fixed; z-index:50; pointer-events:none; width:0; height:0; }
-  .splash i { position:absolute; left:0; top:0; border:2px solid rgba(255,255,255,.9); border-radius:50%; transform:translate(-50%,-50%); animation:ring .7s ease-out forwards; }
+  .splash i { position:absolute; left:-45px; top:-21px; width:90px; height:42px; border:2px solid rgba(255,255,255,.9); border-radius:50%; transform:scale(.07); animation:ring .7s ease-out forwards; }
   .splash i:nth-child(2) { animation-delay:.12s; border-width:1.5px; }
   .splash b { position:absolute; left:0; top:0; width:7px; height:7px; border-radius:50%; background:#fff; animation:drop .65s cubic-bezier(.2,.6,.4,1) forwards; }
-  @keyframes ring { from { width:6px; height:6px; opacity:1; } to { width:90px; height:42px; opacity:0; } }
+  @keyframes ring { from { transform:scale(.07); opacity:1; } to { transform:scale(1); opacity:0; } }
   @keyframes drop { to { transform:translate(var(--x), var(--y)) scale(.3); opacity:0; } }
 
   @media (max-width:860px) {
@@ -183,7 +183,7 @@
   }
   @media (prefers-reduced-motion:reduce) {
     html { scroll-behavior:auto; }
-    .bg { transform:none; }
+    .cam { transform:none !important; }
     .surfer, .surfer .about, .surfer .name { transition:none; }
   }
 </style>
@@ -191,9 +191,11 @@
 <body>
 
 <div id="world" aria-hidden="true">
-  <div class="bg" id="bgA"></div>
-  <div class="bg" id="bgB"></div>
-  <video class="bg sea-loop" id="seaLoop" muted loop playsinline preload="auto"></video>
+  <div class="cam" id="cam">
+    <img class="bg" id="bgA" alt="" decoding="async" fetchpriority="high">
+    <img class="bg" id="bgB" alt="" decoding="async">
+    <video class="bg sea-loop" id="seaLoop" muted loop playsinline preload="auto"></video>
+  </div>
   <div class="shade"></div>
 </div>
 
@@ -222,7 +224,7 @@
       </div>
     </div>
     <div class="phone">
-      <video id="ride" src="media/ride.mp4" poster="media/ride-poster.webp" muted loop playsinline preload="metadata" aria-label="Gameplay riding through all ten worlds"></video>
+      <video id="ride" src="media/ride-60.mp4" poster="media/ride-poster.webp?v=2" muted loop playsinline preload="metadata" aria-label="Gameplay riding through all ten worlds"></video>
     </div>
   </header>
 
@@ -232,25 +234,25 @@
       <p>Keep surfing and the ocean changes around you. Scroll down and watch it happen.</p>
     </div>
     <div class="wrap stages">
-      <article class="zone-stage" data-zone="0"><figure><img src="img/zones/z01.webp" alt="Golden Hour: sunset sky over a teal wave" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="0"><figure><img src="img/zones/z01.webp?v=2" alt="Golden Hour: sunset sky over a teal wave" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 1</div><h3>Golden Hour</h3><p>Every ride starts here. Warm light, driftwood and buoys, and a wave already on your tail.</p></div></article>
-      <article class="zone-stage" data-zone="1"><figure><img src="img/zones/z02.webp" alt="Reef Break: pink sky and coral" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="1"><figure><img src="img/zones/z02.webp?v=2" alt="Reef Break: pink sky and coral" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 2</div><h3>Reef Break</h3><p>Pink skies, coral heads and jellyfish drifting into your lane.</p></div></article>
-      <article class="zone-stage" data-zone="2"><figure><img src="img/zones/z03.webp" alt="Storm Surge: grey water under a storm" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="2"><figure><img src="img/zones/z03.webp?v=2" alt="Storm Surge: grey water under a storm" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 3</div><h3>Storm Surge</h3><p>Rain sets in, crates wash past and pelicans swoop low.</p></div></article>
-      <article class="zone-stage" data-zone="3"><figure><img src="img/zones/z04.webp" alt="Kraken Deep: night water with tentacles" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="3"><figure><img src="img/zones/z04.webp?v=2" alt="Kraken Deep: night water with tentacles" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 4</div><h3>Kraken Deep</h3><p>Night falls. Something with tentacles lives down here.</p></div></article>
-      <article class="zone-stage" data-zone="4"><figure><img src="img/zones/z05.webp" alt="Neon Lagoon: glowing water under a pink horizon" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="4"><figure><img src="img/zones/z05.webp?v=2" alt="Neon Lagoon: glowing water under a pink horizon" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 5</div><h3>Neon Lagoon</h3><p>Glowing water, glowing jellyfish and a hot-pink horizon.</p></div></article>
-      <article class="zone-stage" data-zone="5"><figure><img src="img/zones/z06.webp" alt="Lava Shore: orange sea and a red sky" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="5"><figure><img src="img/zones/z06.webp?v=2" alt="Lava Shore: orange sea and a red sky" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 6</div><h3>Lava Shore</h3><p>The sea runs orange and the rocks come thick and fast.</p></div></article>
-      <article class="zone-stage" data-zone="6"><figure><img src="img/zones/z07.webp" alt="Frozen Fjord: ice-blue water" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="6"><figure><img src="img/zones/z07.webp?v=2" alt="Frozen Fjord: ice-blue water" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 7</div><h3>Frozen Fjord</h3><p>Ice-blue water, a pale winter sun and sharks that don't mind the cold.</p></div></article>
-      <article class="zone-stage" data-zone="7"><figure><img src="img/zones/z08.webp" alt="Ghost Tide: green mist over dark water" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="7"><figure><img src="img/zones/z08.webp?v=2" alt="Ghost Tide: green mist over dark water" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 8</div><h3>Ghost Tide</h3><p>Green mist, a ghost-light horizon, and the tentacles are back.</p></div></article>
-      <article class="zone-stage" data-zone="8"><figure><img src="img/zones/z09.webp" alt="Cosmic Swell: surfing under the stars" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="8"><figure><img src="img/zones/z09.webp?v=2" alt="Cosmic Swell: surfing under the stars" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 9</div><h3>Cosmic Swell</h3><p>Surfing under the stars, a long way from the beach.</p></div></article>
-      <article class="zone-stage" data-zone="9"><figure><img src="img/zones/z10.webp" alt="Rainbow Rift: rainbow sky over the final wave" loading="lazy" width="540" height="960"></figure>
+      <article class="zone-stage" data-zone="9"><figure><img src="img/zones/z10.webp?v=2" alt="Rainbow Rift: rainbow sky over the final wave" loading="lazy" decoding="async" width="720" height="1280"></figure>
         <div class="shadowed"><div class="num">Zone 10</div><h3>Rainbow Rift</h3><p>The final zone throws everything at you, and the colours never sit still.</p></div></article>
     </div>
   </section>
@@ -260,23 +262,23 @@
       <h2 id="crew-title" class="shadowed">Pick who paddles out</h2>
       <p class="shadowed">Nine surfers, unlocked with the shells you grab on the wave. Tap one to meet them.</p>
       <div class="crew-grid">
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/grom.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Grom</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/grom.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Grom</span>
           <span class="about"><strong>Grom</strong><span>Your trusty local. Salty hair, big heart.</span><em>Free</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/banana.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Banana Bro</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/banana.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Banana Bro</span>
           <span class="about"><strong>Banana Bro</strong><span>Ap-peel-ing style. Never slips. Mostly.</span><em>250 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/duck.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Sir Quacks</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/duck.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Sir Quacks</span>
           <span class="about"><strong>Sir Quacks</strong><span>Waterproof. Obviously. Wears shades at night.</span><em>500 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/granny.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Grandma Gnarly</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/granny.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Grandma Gnarly</span>
           <span class="about"><strong>Grandma Gnarly</strong><span>Shredding since 1952. Brings her handbag.</span><em>850 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/toast.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Toasty</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/toast.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Toasty</span>
           <span class="about"><strong>Toasty</strong><span>Always lands butter side up.</span><em>1,300 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/crab.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Captain Pinch</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/crab.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Captain Pinch</span>
           <span class="about"><strong>Captain Pinch</strong><span>Surfs sideways. Salutes nobody.</span><em>1,800 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/hotdog.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Frank Furter</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/hotdog.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Frank Furter</span>
           <span class="about"><strong>Frank Furter</strong><span>Relish every ride.</span><em>2,600 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/yeti.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Big Yeti</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/yeti.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Big Yeti</span>
           <span class="about"><strong>Big Yeti</strong><span>Very lost. Very stoked.</span><em>4,000 shells</em></span></button>
-        <button class="surfer" aria-expanded="false"><img src="img/surfers/alien.webp" alt="" loading="lazy" width="420" height="487"><span class="name">Zorp</span>
+        <button class="surfer" aria-expanded="false"><img src="img/surfers/alien.webp?v=2" alt="" loading="lazy" decoding="async" width="630" height="731"><span class="name">Zorp</span>
           <span class="about"><strong>Zorp</strong><span>Came 40 light years for this swell.</span><em>6,000 shells</em></span></button>
       </div>
     </div>
@@ -379,17 +381,19 @@
 
   const NAMES = ['Golden Hour','Reef Break','Storm Surge','Kraken Deep','Neon Lagoon','Lava Shore','Frozen Fjord','Ghost Tide','Cosmic Swell','Rainbow Rift'];
   const shape = () => (innerWidth / innerHeight < 0.9 ? 'tall' : 'wide');
-  const src = (i, sh) => `img/bg/${sh}/z${String(i + 1).padStart(2, '0')}.webp`;
-  const A = document.getElementById('bgA'), B = document.getElementById('bgB'), sea = document.getElementById('seaLoop');
+  const src = (i, sh) => `img/bg/${sh}/z${String(i + 1).padStart(2, '0')}.webp?v=2`;
+  const A = document.getElementById('bgA'), B = document.getElementById('bgB'), sea = document.getElementById('seaLoop'), cam = document.getElementById('cam');
 
   // scroll position -> zone position (0 = Golden Hour ... 9 = Rainbow Rift), pinned to each zone stage
   const stages = [...document.querySelectorAll('.zone-stage')];
   const metresEl = document.getElementById('metres'), zoneEl = document.getElementById('zoneName');
-  let anchors = [];
+  const legal = document.querySelector('.legal');
+  let anchors = [], legalTop = Infinity, vh = innerHeight, vw = innerWidth;
   function measure() {
-    const vh = innerHeight;
+    vh = innerHeight; vw = innerWidth;
     anchors = [[0, 0], ...stages.map((s, i) => [s.getBoundingClientRect().top + scrollY - vh * 0.25, i])];   // a zone takes over as its stage reaches the top quarter
     if (anchors[1][0] < 1) anchors[1][0] = 1;
+    legalTop = legal.getBoundingClientRect().top + scrollY;
   }
   const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
   function zoneAt(y) {
@@ -401,47 +405,58 @@
     return 9;
   }
 
-  let shown = -1, shownShape = '', current = -1, ticking = false;
+  // images are decoded off the main thread before they are swapped in, so crossing a zone never hitches
+  const decoded = new Map();
+  const ready = url => { if (!decoded.has(url)) { const im = new Image(); im.decoding = 'async'; im.src = url; decoded.set(url, (im.decode ? im.decode() : Promise.resolve()).catch(() => {})); } return decoded.get(url); };
+  let sceneKey = '', current = -1, ticking = false, lastM = -1, inLegal = null, seaOn = null;
   function setScene(i) {
-    const sh = shape();
-    if (i === shown && sh === shownShape) return;
-    shown = i; shownShape = sh;
-    A.style.backgroundImage = `url(${src(i, sh)})`;
-    B.style.backgroundImage = `url(${src(Math.min(9, i + 1), sh)})`;
-    [i - 1, i + 2].forEach(j => { if (j >= 0 && j <= 9) new Image().src = src(j, sh); });   // warm up the neighbours
+    const sh = shape(), key = i + sh;
+    if (key === sceneKey) return;
+    sceneKey = key;
+    const a = src(i, sh), b = src(Math.min(9, i + 1), sh);
+    Promise.all([ready(a), ready(b)]).then(() => { if (sceneKey === key) { A.src = a; B.src = b; } });
+    [i - 1, i + 2].forEach(j => { if (j >= 0 && j <= 9) ready(src(j, sh)); });   // warm up the neighbours
     if (!reduce) {
-      const want = `media/sea-${sh}.mp4`;
-      if (!sea.src.endsWith(want)) { sea.src = want; sea.play().catch(() => {}); }
+      const want = `media/sea-${sh}.mp4?v=2`;
+      if (!sea.src.endsWith(want)) { sea.poster = src(0, sh); sea.src = want; }
     }
   }
+  let lastY = scrollY, chase = 0, chasing = false;
   function paint() {
     ticking = false;
     const y = scrollY, p = zoneAt(y), i = Math.min(8, Math.floor(p)), t = p - i;
     setScene(i);
     B.style.opacity = t.toFixed(3);
     // the moving Golden Hour ocean covers the first screen, then hands over to the stills
-    const v = reduce ? 0 : Math.max(0, 1 - y / (innerHeight * 0.9));
+    const v = reduce ? 0 : Math.max(0, 1 - y / (vh * 0.9));
     sea.style.opacity = v.toFixed(3);
-    if (v === 0 && !sea.paused) sea.pause(); else if (v > 0 && sea.paused && !reduce) sea.play().catch(() => {});
+    const on = v > 0;
+    if (on !== seaOn) { seaOn = on; on ? sea.play().catch(() => {}) : sea.pause(); }
     const near = Math.round(p);
     if (near !== current) { current = near; zoneEl.textContent = `Zone ${near + 1} ${NAMES[near]}`; }
-    metresEl.textContent = Math.round(y * 0.6).toLocaleString('en-AU');
+    const m = Math.round(y * 0.6 / 5) * 5;
+    if (m !== lastM) { lastM = m; metresEl.textContent = m.toLocaleString('en-AU'); }
+    // over the fine print, hide the score and give the top bar a solid backing
+    const L = y + 90 > legalTop;
+    if (L !== inLegal) { inLegal = L; document.body.classList.toggle('in-legal', L); }
+    // scrolling fast pushes the camera in a touch: the wave is always chasing you
+    if (!reduce) {
+      chase = Math.max(chase, Math.min(1, Math.abs(y - lastY) / 80));
+      if (!chasing) { chasing = true; requestAnimationFrame(settle); }
+    }
+    lastY = y;
+  }
+  function settle() {
+    chase *= 0.9;
+    if (chase < 0.004) { chase = 0; chasing = false; }
+    cam.style.transform = `scale(${(1 + chase * 0.05).toFixed(4)})`;
+    if (chasing) requestAnimationFrame(settle);
   }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
-  addEventListener('resize', () => { measure(); paint(); });
-  addEventListener('load', () => { measure(); paint(); NAMES.forEach((_, j) => new Image().src = src(j, shape())); });
+  // phones resize as the address bar slides; only re-measure for real changes
+  addEventListener('resize', () => { if (innerWidth !== vw || Math.abs(innerHeight - vh) > 160) { measure(); paint(); } });
+  addEventListener('load', () => { measure(); paint(); });
   measure(); paint();
-
-  // scrolling fast pushes the camera in a touch: the wave is always chasing you
-  let lastY = scrollY, chase = 0;
-  if (!reduce) {
-    (function chaseLoop() {
-      const v = Math.abs(scrollY - lastY); lastY = scrollY;
-      chase += (Math.min(1, v / 60) - chase) * 0.12;
-      root.setProperty('--chase', chase.toFixed(3));
-      requestAnimationFrame(chaseLoop);
-    })();
-  }
 
   // gameplay loop plays only while you can see it
   const video = document.getElementById('ride');
@@ -461,11 +476,6 @@
   document.querySelectorAll('.moves button').forEach(b => b.addEventListener('click', () => {
     b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   }));
-
-  // over the fine print, hide the score and give the top bar a solid backing
-  const legal = document.querySelector('.legal');
-  const legalCheck = () => document.body.classList.toggle('in-legal', legal.getBoundingClientRect().top < 90);
-  addEventListener('scroll', legalCheck, { passive: true }); legalCheck();
 
   // a splash wherever you tap or click
   if (!reduce) {
